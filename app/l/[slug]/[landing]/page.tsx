@@ -105,6 +105,7 @@ export default async function NamedLanding({
     ccpp: c.ccpp != null ? String(c.ccpp) : null,
     campaign: c.campaign != null ? String(c.campaign) : null,
     redirectDelayMs: c.redirectDelayMs != null ? Number(c.redirectDelayMs) : undefined,
+    countdown: c.countdown === true,
     // Si la landing tiene chatSlug, redirige al chat web en vez de wa.me.
     chatSlug: c.chatSlug != null ? String(c.chatSlug) : null,
     chatOrigin: chatDomainOverride || (sameOriginChat ? '' : process.env.CHAT_ORIGIN || ''),

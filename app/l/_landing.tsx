@@ -63,6 +63,9 @@ export interface LandingConfig {
   ccpp?: string | null; // código de bono por defecto de esta landing
   campaign?: string | null; // campaña por defecto
   redirectDelayMs?: number;
+  /** Muestra una cuenta regresiva visible (5,4,3,2,1) en vez del spinner. Los
+   *  segundos salen de redirectDelayMs (ej 5000 → arranca en 5). */
+  countdown?: boolean;
   chatSlug?: string | null; // si está, redirige al chat web /chat/<slug> en vez de wa.me
   chatOrigin?: string | null; // origen del chat (ej https://chat.fichaslibres.online); vacío = relativo
   portalUrl?: string | null; // si está, redirige a un portal externo (ej Vercel del cliente) con el token en la query, en vez de wa.me/chat
@@ -138,6 +141,7 @@ fbq('init','${cfg.pixelId}');fbq('track','PageView');`
     noCode: cfg.noCode ?? false,
     leadEvent: (cfg.leadEvent ?? '').replace(/[^A-Za-z0-9_]/g, '') || null,
     redirectDelayMs: delay,
+    countdown: cfg.countdown ?? false,
     // Si el mensaje configurado trae {fichas} o {bono}, se usa como plantilla.
     messageTpl: cfg.message && cfg.message.indexOf('{') !== -1 ? cfg.message : null,
   };
@@ -145,6 +149,20 @@ fbq('init','${cfg.pixelId}');fbq('track','PageView');`
   const logic = `
 (function(){
   var C = ${JSON.stringify(client)};
+  // Cuenta regresiva visible: arranca en ceil(delay/1000) y baja 1 por segundo.
+  // Es puramente visual; el redirect real lo maneja go()/fallback más abajo.
+  if(C.countdown){
+    var cn=Math.max(1,Math.ceil(C.redirectDelayMs/1000));
+    var cel=document.getElementById('ll-count');
+    if(cel){
+      cel.textContent=String(cn);
+      var civ=setInterval(function(){
+        cn--;
+        if(cn<=0){ cn=0; clearInterval(civ); }
+        cel.textContent=String(cn);
+      },1000);
+    }
+  }
   function p(n){return new URLSearchParams(location.search).get(n);}
   function c(n){var m=document.cookie.match('(^|;)\\\\s*'+n+'\\\\s*=\\\\s*([^;]+)');return m?m.pop():null;}
   var fbclid=p('fbclid');
@@ -279,7 +297,16 @@ fbq('init','${cfg.pixelId}');fbq('track','PageView');`
         }}
       />
       ) : null}
-      <div id="ll-spin" style={{ width: 42, height: 42, border: '4px solid #2a2f36', borderTopColor: accent, borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+      {cfg.countdown ? (
+        <div
+          id="ll-count"
+          style={{ fontSize: '4.5rem', lineHeight: 1, fontWeight: 800, color: accent, fontVariantNumeric: 'tabular-nums', minWidth: '1.2em' }}
+        >
+          {Math.max(1, Math.ceil(delay / 1000))}
+        </div>
+      ) : (
+        <div id="ll-spin" style={{ width: 42, height: 42, border: '4px solid #2a2f36', borderTopColor: accent, borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+      )}
       <p id="ll-headline" style={{ margin: 0, color: accent, fontWeight: 700 }}>{headline}</p>
       <p id="ll-subtext" style={{ color: '#8a93a0', fontSize: '.9rem', margin: 0, maxWidth: 360 }}>{subtext}</p>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>

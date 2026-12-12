@@ -77,6 +77,22 @@ function parseWebhook(form: URLSearchParams, raw: string): Map<number, LeadSigna
     const code = (text.match(CODE_REGEX) ?? [])[0];
     if (lid) upsert(lid, code ? { code } : {});
   }
+  // LIVECHAT (Online Chat de Kommo): una conversación nueva NO dispara leads[add]
+  // — entra como "lead entrante" (unsorted) y como "talk". Ambos traen el id del
+  // lead ya creado, así que los tomamos para que la conversación del livechat
+  // entre al mismo pipeline de atribución + Conversacion que el resto.
+  //   unsorted[add][i][lead_id]  → lead de la conversación entrante
+  //   talk[add][i][entity_id]    → idem, cuando entity_type = lead
+  for (let i = 0; get(`unsorted[add][${i}][lead_id]`); i++) {
+    const lid = Number(get(`unsorted[add][${i}][lead_id]`));
+    if (lid) upsert(lid, {});
+  }
+  for (let i = 0; get(`talk[add][${i}][entity_id]`); i++) {
+    const type = get(`talk[add][${i}][entity_type]`);
+    const lid = Number(get(`talk[add][${i}][entity_id]`));
+    if (lid && (!type || type === 'lead')) upsert(lid, {});
+  }
+
   // Fallback: si hay un token en el body pero no pudimos linkearlo a un lead por
   // los campos de mensaje, y hay un único lead en juego, se lo asignamos.
   if (![...map.values()].some((s) => s.code)) {

@@ -108,6 +108,7 @@ export default async function Landing({
     ccpp: c.ccpp != null ? String(c.ccpp) : null,
     campaign: c.campaign != null ? String(c.campaign) : null,
     redirectDelayMs: c.redirectDelayMs != null ? Number(c.redirectDelayMs) : undefined,
+    countdown: c.countdown === true,
     portalUrl: c.portalUrl != null && String(c.portalUrl).trim() !== '' ? String(c.portalUrl) : null,
     redirectUrl: c.redirectUrl != null && String(c.redirectUrl).trim() !== '' ? String(c.redirectUrl) : null,
     chatSlug: isolated && c.chatSlug ? String(c.chatSlug) : null,
